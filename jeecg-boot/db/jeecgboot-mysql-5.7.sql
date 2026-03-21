@@ -5199,6 +5199,12 @@ CREATE TABLE `open_api`  (
   `update_time` datetime NULL DEFAULT NULL COMMENT '修改时间',
   `headers_json` json NULL COMMENT '请求头json',
   `params_json` json NULL COMMENT '请求参数json',
+  `list_mode` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'WHITELIST' COMMENT '访问清单模式：WHITELIST/BLACKLIST' AFTER `request_url`,
+  `allowed_list` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '访问清单，多IP/CIDR/域名，逗号或换行分隔' AFTER `black_list`,
+  `comment` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL COMMENT '访问清单备注' AFTER `allowed_list`,
+  `dns_cache_ttl_seconds` int(11) NULL DEFAULT NULL COMMENT 'DNS缓存TTL秒' AFTER `comment`,
+  `ip_version` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL DEFAULT 'Dual' COMMENT 'IPv4/IPv6/Dual' AFTER `dns_cache_ttl_seconds`,
+  `enable_strict` tinyint(1) NOT NULL DEFAULT 0 COMMENT '严格模式开关' AFTER `ip_version`,
   PRIMARY KEY (`id`) USING BTREE
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_unicode_ci COMMENT = '接口表' ROW_FORMAT = DYNAMIC;
 
@@ -5206,7 +5212,14 @@ CREATE TABLE `open_api`  (
 -- Records of open_api
 -- ----------------------------
 INSERT INTO `open_api` VALUES ('1922132683346649090', '根据部门查询用户', 'GET', 'TEwcXBlr', NULL, NULL, '/sys/user/queryUserByDepId', 1, 0, 'admin', '2025-05-13 11:31:58', 'admin', '2025-05-15 10:10:01', '[]', '[{\"id\": \"row_24\", \"note\": \"\", \"paramKey\": \"id\", \"required\": \"1\", \"defaultValue\": \"\"}]');
+-- 数据迁移：老记录list_mode统一置为WHITELIST
+UPDATE `open_api`
+SET `list_mode` = 'WHITELIST'
+WHERE `list_mode` IS NULL OR `list_mode` = '';
 
+-- 索引：最近变更排序
+ALTER TABLE `open_api`
+  ADD INDEX `idx_open_api_update_time` (`update_time`);
 -- ----------------------------
 -- Table structure for open_api_auth
 -- ----------------------------
